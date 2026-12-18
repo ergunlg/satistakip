@@ -85,6 +85,12 @@
                         <span id="pin-btn-label">Şifre Koy</span>
                     </button>
 
+                    <!-- Yedek Al / Yükle (PC <-> iOS Kesin Aktarım) -->
+                    <button onclick="openBackupModal()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 border border-amber-200 shadow-sm">
+                        <i class="fa-solid fa-right-left text-amber-600"></i>
+                        <span>Yedek / Aktarım</span>
+                    </button>
+
                     <!-- Excel İndir -->
                     <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition shadow-sm flex items-center gap-1.5">
                         <i class="fa-solid fa-file-excel"></i>
@@ -288,6 +294,47 @@
         </div>
     </div>
 
+    <!-- Yedekleme ve Cihazlar Arası Kesin Aktarım Modalı -->
+    <div id="backup-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-amber-600">
+                    <i class="fa-solid fa-right-left text-xl"></i>
+                    <h3 class="text-lg font-bold text-slate-900">Yedek Al & Diğer Cihaza Aktar</h3>
+                </div>
+                <button onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Otomatik eşitleme gecikirse aşağıdaki butonlarla tüm satış verilerinizi ve şifrenizi <strong>%100 kayıpsız</strong> olarak PC ve iPhone arasında taşıyabilirsiniz.
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="copyBackupCode()" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>Kodu Kopyala</span>
+                </button>
+                <button onclick="downloadBackupJson()" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Dosya İndir</span>
+                </button>
+            </div>
+            <div class="border-t border-slate-100 pt-3 space-y-2">
+                <label class="text-xs font-bold text-slate-700 uppercase">Diğer Cihazdan Gelen Kodu Yapıştır</label>
+                <textarea id="restore-code-input" rows="2" placeholder="Kopyaladığınız yedek kodunu buraya yapıştırın..."
+                    class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-mono outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                <div class="flex gap-2">
+                    <button onclick="restoreFromCode()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
+                        Kodu Yükle & Eşitle
+                    </button>
+                    <label class="py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-folder-open"></i>
+                        <span>Dosya Seç</span>
+                        <input type="file" accept=".json" onchange="restoreFromFile(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
         const DAYS_TR = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
@@ -370,6 +417,86 @@
             closePinModal();
             saveStorage();
             showToast("Şifre kaldırıldı");
+        }
+
+        // =========================================================================
+        // YEDEKLEME & KESİN AKTARIM (PC <-> iOS)
+        // =========================================================================
+        function openBackupModal() {
+            document.getElementById('restore-code-input').value = '';
+            document.getElementById('backup-modal').classList.remove('hidden');
+            document.getElementById('backup-modal').classList.add('flex');
+        }
+
+        function closeBackupModal() {
+            document.getElementById('backup-modal').classList.add('hidden');
+            document.getElementById('backup-modal').classList.remove('flex');
+        }
+
+        function getBackupString() {
+            return JSON.stringify({
+                salesData,
+                pin: localStorage.getItem(PIN_STORAGE_KEY) || '',
+                ts: Date.now()
+            });
+        }
+
+        function copyBackupCode() {
+            const temp = document.createElement('textarea');
+            temp.value = getBackupString();
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast("Yedek kodu kopyalandı! WhatsApp'tan diğer cihaza atabilirsiniz.");
+        }
+
+        function downloadBackupJson() {
+            const blob = new Blob([getBackupString()], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Satis_Yedek_${currentYear}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("Yedek dosyası indirildi!");
+        }
+
+        function applyRestoredData(raw) {
+            try {
+                const parsed = JSON.parse(raw);
+                const newSales = parsed.salesData || parsed;
+                if (!newSales || typeof newSales !== 'object') throw new Error();
+                salesData = newSales;
+                ensureYearStructure(currentYear);
+                if (parsed.pin) {
+                    localStorage.setItem(PIN_STORAGE_KEY, parsed.pin);
+                    updatePinButtonUI(true);
+                }
+                saveStorage();
+                updateYearlySummary();
+                renderOverviewGrid();
+                renderDailyView();
+                closeBackupModal();
+                showToast("Tüm veriler başarıyla yüklendi!");
+            } catch (e) {
+                showToast("Hatalı yedek kodu veya dosyası!");
+            }
+        }
+
+        function restoreFromCode() {
+            const val = document.getElementById('restore-code-input').value.trim();
+            if (!val) { showToast("Lütfen önce kodu yapıştırın"); return; }
+            applyRestoredData(val);
+        }
+
+        function restoreFromFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => applyRestoredData(e.target.result);
+            reader.readAsText(file);
         }
 
         // =========================================================================
