@@ -74,7 +74,7 @@
                     </div>
 
                     <!-- Otomatik Bulut Durumu -->
-                    <button onclick="manualRefresh()" id="sync-status-badge" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-emerald-200 shadow-sm">
+                    <button onclick="manualSyncAction()" id="sync-status-badge" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-emerald-200 shadow-sm">
                         <i id="sync-status-icon" class="fa-solid fa-wifi text-emerald-600"></i>
                         <span id="sync-status-text">Canlı Eşitlendi</span>
                     </button>
@@ -400,6 +400,17 @@
             try { return JSON.stringify(obj); } catch (e) { return ''; }
         }
 
+        function hasAnyData(obj) {
+            if (!obj) return false;
+            for (const y in obj) {
+                for (const m in obj[y]) {
+                    if (Number(obj[y][m].target) > 0) return true;
+                    if (obj[y][m].days && Object.keys(obj[y][m].days).length > 0) return true;
+                }
+            }
+            return false;
+        }
+
         async function pushToCloud(force = false) {
             if (isSaving && !force) return;
             isSaving = true;
@@ -430,18 +441,18 @@
         }
 
         async function pullFromCloud(notify = false) {
-            if (isSaving) return;
+            if (isSaving) return false;
             const activeTag = document.activeElement ? document.activeElement.tagName : '';
-            if (activeTag === 'INPUT' && document.activeElement.id !== 'pin-login-input') return;
+            if (activeTag === 'INPUT' && document.activeElement.id !== 'pin-login-input') return false;
 
             try {
                 const res = await fetch(`${NTFY_URL}/json?poll=1&since=all`, { cache: 'no-store' });
-                if (!res.ok) return;
+                if (!res.ok) return false;
                 const text = await res.text();
                 const lines = text.trim().split('\n').filter(Boolean);
                 if (lines.length === 0) {
                     setSyncBadge('ok', 'Canlı Eşitlendi');
-                    return;
+                    return false;
                 }
                 const lastEvent = JSON.parse(lines[lines.length - 1]);
                 if (lastEvent && lastEvent.message) {
@@ -470,18 +481,27 @@
                             renderOverviewGrid();
                             renderDailyView();
                             if (notify) showToast("Güncel veriler diğer cihazdan çekildi!");
-                        } else if (notify) {
-                            showToast("Cihazlar zaten aynı veride!");
+                            setSyncBadge('ok', 'Canlı Eşitlendi');
+                            return true;
                         }
                     }
                 }
                 setSyncBadge('ok', 'Canlı Eşitlendi');
             } catch (e) {}
+            return false;
         }
 
-        async function manualRefresh() {
+        // Sağ üstteki yeşil "Canlı Eşitlendi" butonuna dokunulduğunda:
+        // Önce buluttan çekmeyi dener; bulutta daha yeni veri yoksa bu cihazdaki veriyi buluta zorla gönderir!
+        async function manualSyncAction() {
             setSyncBadge('busy', 'Eşitleniyor...');
-            await pullFromCloud(true);
+            const updatedFromCloud = await pullFromCloud(true);
+            if (!updatedFromCloud && hasAnyData(salesData)) {
+                await pushToCloud(true);
+                showToast("Bu cihazdaki veriler buluta taze olarak gönderildi!");
+            } else if (!updatedFromCloud) {
+                showToast("Cihazlar zaten aynı veride!");
+            }
         }
 
         // =========================================================================
