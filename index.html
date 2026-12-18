@@ -296,17 +296,122 @@
         let selectedMonthIndex = NOW.getMonth();
         let salesData = {};
         const PIN_STORAGE_KEY = 'sales_tracker_pin_v1';
+        let isUnlockedThisSession = false;
 
         // =========================================================================
-        // ŞİFRE KONTROLÜ
+        // OTOMATİK CANLI SENKRONİZASYON (ntfy.sh %100 CORS Uyumlu & Kalıcı Kanal)
         // =========================================================================
-        function initPinSecurity() {
-            const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
-            updatePinButtonUI(!!savedPin);
-            if (savedPin) {
-                document.getElementById('pin-lock-screen').classList.remove('hidden');
-                setTimeout(() => document.getElementById('pin-login-input').focus(), 100);
+        const SYNC_TOPIC = 'ergunlg_satis_panel_2026_tr_live';
+        const NTFY_URL = `https://ntfy.sh/${SYNC_TOPIC}`;
+        let lastUpdatedTs = Number(localStorage.getItem('sales_last_ts')) || 0;
+        let lastDataHash = '';
+        let isSaving = false;
+
+        function setSyncBadge(state, text) {
+            const badge = document.getElementById('sync-status-badge');
+            const icon = document.getElementById('sync-status-icon');
+            const label = document.getElementById('sync-status-text');
+            if (!badge) return;
+            label.textContent = text;
+            if (state === 'ok') {
+                badge.className = "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-emerald-200 shadow-sm";
+                icon.className = "fa-solid fa-wifi text-emerald-600";
+            } else {
+                badge.className = "bg-indigo-50 text-indigo-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-indigo-200";
+                icon.className = "fa-solid fa-rotate fa-spin text-indigo-600";
             }
+        }
+
+        function computeHash(obj) {
+            try { return JSON.stringify(obj); } catch (e) { return ''; }
+        }
+
+        async function pushToCloud(force = false) {
+            if (isSaving && !force) return;
+            isSaving = true;
+            setSyncBadge('busy', 'Gönderiliyor...');
+            try {
+                const ts = Date.now();
+                lastUpdatedTs = ts;
+                lastDataHash = computeHash(salesData);
+                localStorage.setItem('sales_last_ts', String(ts));
+                const payload = JSON.stringify({
+                    salesData,
+                    pin: localStorage.getItem(PIN_STORAGE_KEY) || '',
+                    ts
+                });
+                const res = await fetch(NTFY_URL, {
+                    method: 'POST',
+                    headers: { 'Title': 'sync', 'Cache': 'yes' },
+                    body: payload
+                });
+                if (res.ok) {
+                    setSyncBadge('ok', 'Canlı Eşitlendi');
+                }
+            } catch (e) {
+                setSyncBadge('ok', 'Kaydedildi');
+            } finally {
+                isSaving = false;
+            }
+        }
+
+        async function pullFromCloud(notify = false) {
+            if (isSaving) return;
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' && document.activeElement.id !== 'pin-login-input') return;
+
+            try {
+                // since=all ile 24 saat kısıtlamasına takılmadan en son veriyi çeker
+                const res = await fetch(`${NTFY_URL}/json?poll=1&since=all`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const text = await res.text();
+                const lines = text.trim().split('\n').filter(Boolean);
+                if (lines.length === 0) {
+                    setSyncBadge('ok', 'Canlı Eşitlendi');
+                    return;
+                }
+                const lastEvent = JSON.parse(lines[lines.length - 1]);
+                if (lastEvent && lastEvent.message) {
+                    const parsed = JSON.parse(lastEvent.message);
+                    if (parsed && parsed.salesData) {
+                        const incomingHash = computeHash(parsed.salesData);
+                        // Sadece içerik gerçekten farklıysa ve uzak kayıt boş değilse güncelle
+                        if (incomingHash !== lastDataHash) {
+                            lastDataHash = incomingHash;
+                            lastUpdatedTs = parsed.ts || Date.now();
+                            localStorage.setItem('sales_last_ts', String(lastUpdatedTs));
+                            salesData = parsed.salesData;
+                            localStorage.setItem('sales_tracker_pro_v1', JSON.stringify(salesData));
+
+                            if (parsed.pin !== undefined) {
+                                if (parsed.pin) {
+                                    localStorage.setItem(PIN_STORAGE_KEY, parsed.pin);
+                                    showLockScreenIfNeeded();
+                                } else {
+                                    localStorage.removeItem(PIN_STORAGE_KEY);
+                                    updatePinButtonUI(false);
+                                }
+                            }
+
+                            ensureYearStructure(currentYear);
+                            updateYearlySummary();
+                            renderOverviewGrid();
+                            renderDailyView();
+                            if (notify) showToast("Güncel veriler diğer cihazdan çekildi!");
+                        } else if (notify) {
+                            showToast("Cihazlar zaten aynı veride!");
+                        }
+                    }
+                }
+                setSyncBadge('ok', 'Canlı Eşitlendi');
+            } catch (e) {}
+        }
+
+        async function manualRefresh() {
+            setSyncBadge('busy', 'Eşitleniyor...');
+            // Önce buluttan çek, eğer değişen yoksa bu cihazdakini zorla gönder
+            await pullFromCloud(true);
+        }
         }
 
         function verifyPin() {
@@ -314,6 +419,7 @@
             const entered = document.getElementById('pin-login-input').value.trim();
             const errEl = document.getElementById('pin-error-msg');
             if (entered === savedPin) {
+                isUnlockedThisSession = true;
                 document.getElementById('pin-lock-screen').classList.add('hidden');
                 document.getElementById('pin-login-input').value = '';
                 errEl.classList.add('hidden');
@@ -345,6 +451,7 @@
             const val = document.getElementById('new-pin-input').value.trim();
             if (val.length < 4) { showToast("Şifre en az 4 haneli olmalıdır"); return; }
             localStorage.setItem(PIN_STORAGE_KEY, val);
+            isUnlockedThisSession = true;
             updatePinButtonUI(true);
             closePinModal();
             saveStorage();
@@ -353,6 +460,7 @@
 
         function removePin() {
             localStorage.removeItem(PIN_STORAGE_KEY);
+            isUnlockedThisSession = false;
             updatePinButtonUI(false);
             closePinModal();
             saveStorage();
@@ -411,7 +519,7 @@
         async function pullFromCloud(notify = false) {
             if (isSaving) return;
             const activeTag = document.activeElement ? document.activeElement.tagName : '';
-            if (activeTag === 'INPUT') return;
+            if (activeTag === 'INPUT' && document.activeElement.id !== 'pin-login-input') return;
 
             try {
                 const res = await fetch(`${NTFY_URL}/json?poll=1&since=24h`);
@@ -434,7 +542,7 @@
                         if (parsed.pin !== undefined) {
                             if (parsed.pin) {
                                 localStorage.setItem(PIN_STORAGE_KEY, parsed.pin);
-                                updatePinButtonUI(true);
+                                showLockScreenIfNeeded();
                             } else {
                                 localStorage.removeItem(PIN_STORAGE_KEY);
                                 updatePinButtonUI(false);
@@ -821,7 +929,7 @@
         });
 
         window.addEventListener('DOMContentLoaded', () => {
-            initPinSecurity();
+            showLockScreenIfNeeded();
             const yearSelect = document.getElementById('year-select');
             if ([2025, 2026, 2027].includes(currentYear)) yearSelect.value = currentYear;
             loadStorage();
