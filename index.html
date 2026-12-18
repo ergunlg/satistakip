@@ -58,7 +58,7 @@
                     </div>
                     <div>
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight">Satış Hedef & Performans Paneli</h1>
-                        <p class="text-xs text-slate-500">PC & iOS Otomatik Canlı Senkronizasyon</p>
+                        <p class="text-xs text-slate-500">Google Firebase Kalıcı Canlı Senkronizasyon</p>
                     </div>
                 </div>
 
@@ -73,22 +73,16 @@
                         </select>
                     </div>
 
-                    <!-- Otomatik Bulut Durumu -->
+                    <!-- Firebase Canlı Bulut Durumu -->
                     <button onclick="manualSyncAction()" id="sync-status-badge" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-emerald-200 shadow-sm">
                         <i id="sync-status-icon" class="fa-solid fa-wifi text-emerald-600"></i>
-                        <span id="sync-status-text">Canlı Eşitlendi</span>
+                        <span id="sync-status-text">Firebase Bağlı</span>
                     </button>
 
                     <!-- Şifre Ayarları Butonu -->
                     <button onclick="openPinModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 border border-slate-200">
                         <i class="fa-solid fa-shield-halved text-indigo-600"></i>
                         <span id="pin-btn-label">Şifre Koy</span>
-                    </button>
-
-                    <!-- Yedek Al / Yükle (PC <-> iOS Kesin Aktarım) -->
-                    <button onclick="openBackupModal()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 border border-amber-200 shadow-sm">
-                        <i class="fa-solid fa-right-left text-amber-600"></i>
-                        <span>Yedek / Aktarım</span>
                     </button>
 
                     <!-- Excel İndir -->
@@ -249,7 +243,7 @@
                     <h3 class="font-bold text-slate-800 text-sm sm:text-base">
                         <i class="fa-regular fa-calendar-check text-indigo-600 mr-2"></i>Günlük Satış Giriş Tablosu
                     </h3>
-                    <span class="text-xs text-slate-500">Girdiğiniz rakamlar hem PC hem iPhone'a otomatik kaydedilir.</span>
+                    <span class="text-xs text-slate-500">Girdiğiniz rakamlar Google Firebase'e anında kaydedilir.</span>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -294,47 +288,6 @@
         </div>
     </div>
 
-    <!-- Yedekleme ve Cihazlar Arası Kesin Aktarım Modalı -->
-    <div id="backup-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 text-amber-600">
-                    <i class="fa-solid fa-right-left text-xl"></i>
-                    <h3 class="text-lg font-bold text-slate-900">Yedek Al & Diğer Cihaza Aktar</h3>
-                </div>
-                <button onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-                Otomatik eşitleme gecikirse aşağıdaki butonlarla tüm satış verilerinizi ve şifrenizi <strong>%100 kayıpsız</strong> olarak PC ve iPhone arasında taşıyabilirsiniz.
-            </p>
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="copyBackupCode()" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition flex items-center justify-center gap-1.5">
-                    <i class="fa-regular fa-copy"></i>
-                    <span>Kodu Kopyala</span>
-                </button>
-                <button onclick="downloadBackupJson()" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-download"></i>
-                    <span>Dosya İndir</span>
-                </button>
-            </div>
-            <div class="border-t border-slate-100 pt-3 space-y-2">
-                <label class="text-xs font-bold text-slate-700 uppercase">Diğer Cihazdan Gelen Kodu Yapıştır</label>
-                <textarea id="restore-code-input" rows="2" placeholder="Kopyaladığınız yedek kodunu buraya yapıştırın..."
-                    class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-mono outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-                <div class="flex gap-2">
-                    <button onclick="restoreFromCode()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
-                        Kodu Yükle & Eşitle
-                    </button>
-                    <label class="py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer flex items-center gap-1.5 transition">
-                        <i class="fa-solid fa-folder-open"></i>
-                        <span>Dosya Seç</span>
-                        <input type="file" accept=".json" onchange="restoreFromFile(event)" class="hidden">
-                    </label>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <script>
         const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
         const DAYS_TR = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
@@ -344,6 +297,137 @@
         let salesData = {};
         const PIN_STORAGE_KEY = 'sales_tracker_pin_v1';
         let isUnlockedThisSession = false;
+
+        // =========================================================================
+        // GOOGLE FIREBASE REALTIME DATABASE (ÖMÜR BOYU KALICI & ANLIK)
+        // =========================================================================
+        const FIREBASE_DB_URL = 'https://hillsatis-default-rtdb.europe-west1.firebasedatabase.app/satis_panel.json';
+        let lastDataHash = '';
+        let isSaving = false;
+
+        function setSyncBadge(state, text) {
+            const badge = document.getElementById('sync-status-badge');
+            const icon = document.getElementById('sync-status-icon');
+            const label = document.getElementById('sync-status-text');
+            if (!badge) return;
+            label.textContent = text;
+            if (state === 'ok') {
+                badge.className = "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-emerald-200 shadow-sm";
+                icon.className = "fa-solid fa-wifi text-emerald-600";
+            } else if (state === 'err') {
+                badge.className = "bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-rose-200";
+                icon.className = "fa-solid fa-triangle-exclamation text-rose-600";
+            } else {
+                badge.className = "bg-indigo-50 text-indigo-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-indigo-200";
+                icon.className = "fa-solid fa-rotate fa-spin text-indigo-600";
+            }
+        }
+
+        function computeHash(obj) {
+            try { return JSON.stringify(obj); } catch (e) { return ''; }
+        }
+
+        function hasAnyData(obj) {
+            if (!obj) return false;
+            for (const y in obj) {
+                for (const m in obj[y]) {
+                    if (Number(obj[y][m].target) > 0) return true;
+                    if (obj[y][m].days && Object.keys(obj[y][m].days).length > 0) return true;
+                }
+            }
+            return false;
+        }
+
+        async function pushToFirebase() {
+            if (isSaving) return;
+            isSaving = true;
+            setSyncBadge('busy', 'Kaydediliyor...');
+            try {
+                const payload = {
+                    salesData: salesData,
+                    pin: localStorage.getItem(PIN_STORAGE_KEY) || '',
+                    updatedAt: Date.now()
+                };
+                const res = await fetch(FIREBASE_DB_URL, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    lastDataHash = computeHash(salesData);
+                    setSyncBadge('ok', 'Firebase Bağlı');
+                } else {
+                    setSyncBadge('err', 'Bağlantı Hatası');
+                }
+            } catch (e) {
+                setSyncBadge('err', 'Bağlantı Hatası');
+            } finally {
+                isSaving = false;
+            }
+        }
+
+        async function pullFromFirebase(notify = false) {
+            if (isSaving) return false;
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' && document.activeElement.id !== 'pin-login-input') return false;
+
+            try {
+                const res = await fetch(FIREBASE_DB_URL, { cache: 'no-store' });
+                if (!res.ok) {
+                    setSyncBadge('err', 'İzin Hatası');
+                    return false;
+                }
+                const data = await res.json();
+                // Firebase ilk kez boşsa ve bu cihazda veri varsa hemen Firebase'e gönder
+                if (!data || !data.salesData) {
+                    if (hasAnyData(salesData)) {
+                        await pushToFirebase();
+                    }
+                    setSyncBadge('ok', 'Firebase Bağlı');
+                    return false;
+                }
+
+                const incomingHash = computeHash(data.salesData);
+                if (incomingHash !== lastDataHash) {
+                    lastDataHash = incomingHash;
+                    salesData = data.salesData;
+                    localStorage.setItem('sales_tracker_pro_v1', JSON.stringify(salesData));
+
+                    if (data.pin !== undefined) {
+                        if (data.pin) {
+                            localStorage.setItem(PIN_STORAGE_KEY, data.pin);
+                            showLockScreenIfNeeded();
+                        } else {
+                            localStorage.removeItem(PIN_STORAGE_KEY);
+                            updatePinButtonUI(false);
+                        }
+                    }
+
+                    ensureYearStructure(currentYear);
+                    updateYearlySummary();
+                    renderOverviewGrid();
+                    renderDailyView();
+                    if (notify) showToast("Güncel veriler Firebase'den çekildi!");
+                    setSyncBadge('ok', 'Firebase Bağlı');
+                    return true;
+                }
+                setSyncBadge('ok', 'Firebase Bağlı');
+            } catch (e) {
+                setSyncBadge('err', 'İnternet Yok');
+            }
+            return false;
+        }
+
+        async function manualSyncAction() {
+            setSyncBadge('busy', 'Eşitleniyor...');
+            const updated = await pullFromFirebase(true);
+            if (!updated && hasAnyData(salesData)) {
+                await pushToFirebase();
+                showToast("Veriler Firebase'e kaydedildi ve eşitlendi!");
+            } else if (!updated) {
+                showToast("Tüm cihazlar güncel!");
+            }
+        }
 
         // =========================================================================
         // ŞİFRE / PIN KİLİDİ
@@ -420,218 +504,6 @@
         }
 
         // =========================================================================
-        // YEDEKLEME & KESİN AKTARIM (PC <-> iOS)
-        // =========================================================================
-        function openBackupModal() {
-            document.getElementById('restore-code-input').value = '';
-            document.getElementById('backup-modal').classList.remove('hidden');
-            document.getElementById('backup-modal').classList.add('flex');
-        }
-
-        function closeBackupModal() {
-            document.getElementById('backup-modal').classList.add('hidden');
-            document.getElementById('backup-modal').classList.remove('flex');
-        }
-
-        function getBackupString() {
-            return JSON.stringify({
-                salesData,
-                pin: localStorage.getItem(PIN_STORAGE_KEY) || '',
-                ts: Date.now()
-            });
-        }
-
-        function copyBackupCode() {
-            const temp = document.createElement('textarea');
-            temp.value = getBackupString();
-            document.body.appendChild(temp);
-            temp.select();
-            document.execCommand('copy');
-            document.body.removeChild(temp);
-            showToast("Yedek kodu kopyalandı! WhatsApp'tan diğer cihaza atabilirsiniz.");
-        }
-
-        function downloadBackupJson() {
-            const blob = new Blob([getBackupString()], { type: 'application/json;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Satis_Yedek_${currentYear}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            showToast("Yedek dosyası indirildi!");
-        }
-
-        function applyRestoredData(raw) {
-            try {
-                const parsed = JSON.parse(raw);
-                const newSales = parsed.salesData || parsed;
-                if (!newSales || typeof newSales !== 'object') throw new Error();
-                salesData = newSales;
-                ensureYearStructure(currentYear);
-                if (parsed.pin) {
-                    localStorage.setItem(PIN_STORAGE_KEY, parsed.pin);
-                    updatePinButtonUI(true);
-                }
-                saveStorage();
-                updateYearlySummary();
-                renderOverviewGrid();
-                renderDailyView();
-                closeBackupModal();
-                showToast("Tüm veriler başarıyla yüklendi!");
-            } catch (e) {
-                showToast("Hatalı yedek kodu veya dosyası!");
-            }
-        }
-
-        function restoreFromCode() {
-            const val = document.getElementById('restore-code-input').value.trim();
-            if (!val) { showToast("Lütfen önce kodu yapıştırın"); return; }
-            applyRestoredData(val);
-        }
-
-        function restoreFromFile(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => applyRestoredData(e.target.result);
-            reader.readAsText(file);
-        }
-
-        // =========================================================================
-        // OTOMATİK CANLI SENKRONİZASYON (ntfy.sh %100 CORS Uyumlu & Kalıcı Kanal)
-        // =========================================================================
-        const SYNC_TOPIC = 'ergunlg_satis_panel_2026_tr_live';
-        const NTFY_URL = `https://ntfy.sh/${SYNC_TOPIC}`;
-        let lastUpdatedTs = Number(localStorage.getItem('sales_last_ts')) || 0;
-        let lastDataHash = '';
-        let isSaving = false;
-
-        function setSyncBadge(state, text) {
-            const badge = document.getElementById('sync-status-badge');
-            const icon = document.getElementById('sync-status-icon');
-            const label = document.getElementById('sync-status-text');
-            if (!badge) return;
-            label.textContent = text;
-            if (state === 'ok') {
-                badge.className = "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-emerald-200 shadow-sm";
-                icon.className = "fa-solid fa-wifi text-emerald-600";
-            } else {
-                badge.className = "bg-indigo-50 text-indigo-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-indigo-200";
-                icon.className = "fa-solid fa-rotate fa-spin text-indigo-600";
-            }
-        }
-
-        function computeHash(obj) {
-            try { return JSON.stringify(obj); } catch (e) { return ''; }
-        }
-
-        function hasAnyData(obj) {
-            if (!obj) return false;
-            for (const y in obj) {
-                for (const m in obj[y]) {
-                    if (Number(obj[y][m].target) > 0) return true;
-                    if (obj[y][m].days && Object.keys(obj[y][m].days).length > 0) return true;
-                }
-            }
-            return false;
-        }
-
-        async function pushToCloud(force = false) {
-            if (isSaving && !force) return;
-            isSaving = true;
-            setSyncBadge('busy', 'Gönderiliyor...');
-            try {
-                const ts = Date.now();
-                lastUpdatedTs = ts;
-                lastDataHash = computeHash(salesData);
-                localStorage.setItem('sales_last_ts', String(ts));
-                const payload = JSON.stringify({
-                    salesData,
-                    pin: localStorage.getItem(PIN_STORAGE_KEY) || '',
-                    ts
-                });
-                const res = await fetch(NTFY_URL, {
-                    method: 'POST',
-                    headers: { 'Title': 'sync', 'Cache': 'yes' },
-                    body: payload
-                });
-                if (res.ok) {
-                    setSyncBadge('ok', 'Canlı Eşitlendi');
-                }
-            } catch (e) {
-                setSyncBadge('ok', 'Kaydedildi');
-            } finally {
-                isSaving = false;
-            }
-        }
-
-        async function pullFromCloud(notify = false) {
-            if (isSaving) return false;
-            const activeTag = document.activeElement ? document.activeElement.tagName : '';
-            if (activeTag === 'INPUT' && document.activeElement.id !== 'pin-login-input') return false;
-
-            try {
-                const res = await fetch(`${NTFY_URL}/json?poll=1&since=all`, { cache: 'no-store' });
-                if (!res.ok) return false;
-                const text = await res.text();
-                const lines = text.trim().split('\n').filter(Boolean);
-                if (lines.length === 0) {
-                    setSyncBadge('ok', 'Canlı Eşitlendi');
-                    return false;
-                }
-                const lastEvent = JSON.parse(lines[lines.length - 1]);
-                if (lastEvent && lastEvent.message) {
-                    const parsed = JSON.parse(lastEvent.message);
-                    if (parsed && parsed.salesData) {
-                        const incomingHash = computeHash(parsed.salesData);
-                        if (incomingHash !== lastDataHash) {
-                            lastDataHash = incomingHash;
-                            lastUpdatedTs = parsed.ts || Date.now();
-                            localStorage.setItem('sales_last_ts', String(lastUpdatedTs));
-                            salesData = parsed.salesData;
-                            localStorage.setItem('sales_tracker_pro_v1', JSON.stringify(salesData));
-
-                            if (parsed.pin !== undefined) {
-                                if (parsed.pin) {
-                                    localStorage.setItem(PIN_STORAGE_KEY, parsed.pin);
-                                    showLockScreenIfNeeded();
-                                } else {
-                                    localStorage.removeItem(PIN_STORAGE_KEY);
-                                    updatePinButtonUI(false);
-                                }
-                            }
-
-                            ensureYearStructure(currentYear);
-                            updateYearlySummary();
-                            renderOverviewGrid();
-                            renderDailyView();
-                            if (notify) showToast("Güncel veriler diğer cihazdan çekildi!");
-                            setSyncBadge('ok', 'Canlı Eşitlendi');
-                            return true;
-                        }
-                    }
-                }
-                setSyncBadge('ok', 'Canlı Eşitlendi');
-            } catch (e) {}
-            return false;
-        }
-
-        // Sağ üstteki yeşil "Canlı Eşitlendi" butonuna dokunulduğunda:
-        // Önce buluttan çekmeyi dener; bulutta daha yeni veri yoksa bu cihazdaki veriyi buluta zorla gönderir!
-        async function manualSyncAction() {
-            setSyncBadge('busy', 'Eşitleniyor...');
-            const updatedFromCloud = await pullFromCloud(true);
-            if (!updatedFromCloud && hasAnyData(salesData)) {
-                await pushToCloud(true);
-                showToast("Bu cihazdaki veriler buluta taze olarak gönderildi!");
-            } else if (!updatedFromCloud) {
-                showToast("Cihazlar zaten aynı veride!");
-            }
-        }
-
-        // =========================================================================
         // TEMEL HESAPLAMA VE ARAYÜZ FONKSİYONLARI
         // =========================================================================
         const formatCurrency = (val) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(val || 0);
@@ -655,7 +527,7 @@
         function saveStorage() {
             try {
                 localStorage.setItem('sales_tracker_pro_v1', JSON.stringify(salesData));
-                pushToCloud();
+                pushToFirebase();
             } catch (e) {}
         }
 
@@ -1005,8 +877,8 @@
             loadStorage();
             updateYearlySummary();
             renderOverviewGrid();
-            pullFromCloud(false);
-            setInterval(() => pullFromCloud(false), 3000);
+            pullFromFirebase(false);
+            setInterval(() => pullFromFirebase(false), 2000);
         });
     </script>
 </body>
