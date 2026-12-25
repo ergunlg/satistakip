@@ -3,883 +3,690 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>12 Aylık Satış Hedef & Performans Takibi</title>
+    <title>Hilltown Vardiya Planlayıcı</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script>
-        tailwind.config = {
-            theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
-        }
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        input[type="number"]::-webkit-inner-spin-button,
-        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Excel benzeri tablo kenarlıkları ve yazdırma stilleri */
+        .excel-table th, .excel-table td {
+            border: 1px solid #d1d5db;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background-color: white; }
+            .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; }
+            .rounded-xl { border-radius: 0 !important; }
+        }
+        /* Özel kaydırma çubuğu */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <!-- Şifre / PIN Kilit Ekranı -->
-    <div id="pin-lock-screen" class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-2xl text-center space-y-5">
-            <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-inner">
-                <i class="fa-solid fa-lock"></i>
-            </div>
-            <div>
-                <h2 class="text-xl font-bold text-slate-900">Satış Paneli Kilitli</h2>
-                <p class="text-xs text-slate-500 mt-1">Devam etmek için şifreyi girin</p>
-            </div>
-            <div class="space-y-3">
-                <input type="password" id="pin-login-input" inputmode="numeric" maxlength="8" placeholder="••••"
-                    onkeyup="if(event.key==='Enter') verifyPin()"
-                    class="w-full text-center tracking-[0.5em] text-2xl font-extrabold bg-slate-100 border border-slate-300 rounded-2xl py-3 px-4 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none">
-                <p id="pin-error-msg" class="text-xs text-rose-600 font-semibold hidden">Hatalı şifre, tekrar deneyin.</p>
-                <button onclick="verifyPin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-2xl transition shadow-md">Giriş Yap</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Bildirim Toast -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
-        <i class="fa-solid fa-circle-check text-emerald-400"></i>
-        <span id="toast-msg">Kaydedildi</span>
-    </div>
-
-    <!-- Üst Bilgi ve Özet Paneli -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md shadow-indigo-200">
-                        <i class="fa-solid fa-chart-line text-xl"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Satış Hedef & Performans Paneli</h1>
-                        <p class="text-xs text-slate-500">Google Firebase Kalıcı Canlı Senkronizasyon</p>
-                    </div>
+    <!-- Üst Bilgi Çubuğu -->
+    <header class="bg-slate-900 text-white shadow-md no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-lg">
+                    <i data-lucide="calendar-clock" class="w-6 h-6 text-white"></i>
                 </div>
-
-                <!-- Yıl Seçimi ve Durum -->
-                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
-                        <label for="year-select" class="text-xs font-semibold text-slate-500 px-2">YIL:</label>
-                        <select id="year-select" class="bg-white text-slate-800 text-sm font-bold rounded-lg px-3 py-1.5 border-0 focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-                            <option value="2025">2025</option>
-                            <option value="2026" selected>2026</option>
-                            <option value="2027">2027</option>
-                        </select>
-                    </div>
-
-                    <!-- Firebase Canlı Bulut Durumu -->
-                    <button onclick="manualSyncAction()" id="sync-status-badge" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-emerald-200 shadow-sm">
-                        <i id="sync-status-icon" class="fa-solid fa-wifi text-emerald-600"></i>
-                        <span id="sync-status-text">Firebase Bağlı</span>
-                    </button>
-
-                    <!-- Şifre Ayarları Butonu -->
-                    <button onclick="openPinModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 border border-slate-200">
-                        <i class="fa-solid fa-shield-halved text-indigo-600"></i>
-                        <span id="pin-btn-label">Şifre Koy</span>
-                    </button>
-
-                    <!-- Excel İndir -->
-                    <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition shadow-sm flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-excel"></i>
-                        <span>Excel İndir</span>
-                    </button>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">HİLLTOWN</h1>
+                    <p class="text-xs text-slate-400">Otomatik Vardiya & İzin Planlayıcı</p>
                 </div>
             </div>
-
-            <!-- Yıllık ve Bugünkü Güncel Özet Kartları -->
-            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-5">
-                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5">
-                    <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-1">
-                        <span>YILLIK TOPLAM HEDEF</span>
-                        <i class="fa-solid fa-bullseye text-indigo-500"></i>
-                    </div>
-                    <div id="yearly-target-display" class="text-base sm:text-lg font-bold text-slate-900">0 ₺</div>
-                </div>
-
-                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5">
-                    <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-1">
-                        <span>GERÇEKLEŞEN SATIŞ</span>
-                        <i class="fa-solid fa-coins text-emerald-500"></i>
-                    </div>
-                    <div id="yearly-actual-display" class="text-base sm:text-lg font-bold text-emerald-600">0 ₺</div>
-                </div>
-
-                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5">
-                    <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-1">
-                        <span>KALAN HEDEF</span>
-                        <i class="fa-solid fa-hourglass-half text-amber-500"></i>
-                    </div>
-                    <div id="yearly-remaining-display" class="text-base sm:text-lg font-bold text-slate-700">0 ₺</div>
-                </div>
-
-                <div class="col-span-2 lg:col-span-1 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5">
-                    <div class="flex items-center justify-between text-xs font-semibold text-emerald-800 mb-1">
-                        <span id="today-pace-label">BUGÜNKÜ GÜNCEL DURUM</span>
-                        <span id="today-pace-badge" class="bg-emerald-600 text-white text-[11px] px-2 py-0.5 rounded-full">%0.0</span>
-                    </div>
-                    <div class="text-xs text-emerald-700 mt-1 flex items-center justify-between">
-                        <span>Olması Gereken:</span>
-                        <strong id="today-expected-display">0 ₺</strong>
-                    </div>
-                    <div class="w-full bg-emerald-200/70 rounded-full h-2 mt-2 overflow-hidden">
-                        <div id="today-pace-bar" class="bg-emerald-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
-                    </div>
-                </div>
-
-                <div class="col-span-2 lg:col-span-1 bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5">
-                    <div class="flex items-center justify-between text-xs font-semibold text-indigo-700 mb-1">
-                        <span>YILLIK BAŞARI ORANI</span>
-                        <span id="yearly-percent-badge" class="bg-indigo-600 text-white text-[11px] px-2 py-0.5 rounded-full">%0.0</span>
-                    </div>
-                    <div class="w-full bg-indigo-200/70 rounded-full h-2.5 mt-4 overflow-hidden">
-                        <div id="yearly-progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
-                    </div>
-                </div>
+            
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openEmployeeModal()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-sm font-medium px-4 py-2 rounded-lg transition border border-slate-700">
+                    <i data-lucide="users" class="w-4 h-4"></i> Personel & İzinler
+                </button>
+                <button onclick="copyForExcel()" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-sm font-medium px-4 py-2 rounded-lg transition shadow-sm">
+                    <i data-lucide="copy" class="w-4 h-4"></i> Excel'e Kopyala
+                </button>
+                <button onclick="window.print()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-sm font-medium px-4 py-2 rounded-lg transition shadow-sm">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Yazdır / PDF
+                </button>
             </div>
         </div>
     </header>
 
     <!-- Ana İçerik -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="flex items-center justify-between mb-6">
-            <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
-                <button id="tab-overview" onclick="switchView('overview')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition">
-                    <i class="fa-solid fa-calendar-days mr-1.5"></i>12 Aylık Genel Tablo
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        
+        <!-- Kontrol Paneli -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full md:w-auto">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Hafta Başlangıç (Pazartesi)</label>
+                    <input type="date" id="startDate" onchange="updateDatesAndRender()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                </div>
+                <div class="flex items-end gap-2 mt-2 sm:mt-5">
+                    <button onclick="changeWeek(-7)" class="p-2 border border-slate-300 rounded-lg hover:bg-slate-50 text-slate-600 transition" title="Önceki Hafta">
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="changeWeek(7)" class="p-2 border border-slate-300 rounded-lg hover:bg-slate-50 text-slate-600 transition" title="Sonraki Hafta">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+                <button onclick="generateAutoSchedule(true)" class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold px-4 py-2.5 rounded-lg transition shadow-sm" title="İzinleri koruyarak farklı bir kombinasyon dener">
+                    <i data-lucide="shuffle" class="w-4 h-4"></i> Farklı Varyasyon Dene
                 </button>
-                <button id="tab-daily" onclick="switchView('daily')" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
-                    <i class="fa-solid fa-list-check mr-1.5"></i>Günlük Satış Girişi & Detay
+                <button onclick="generateAutoSchedule(false)" class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg transition shadow-sm">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Kurallara Göre Otomatik Doldur
                 </button>
             </div>
         </div>
+        // --- OTOMATİK VARDİYA ALGORİTMASI (Manuel İzinleri Korur & Varyasyon Üretir) ---
+        function generateAutoSchedule(isShuffle = false) {
+            // 1. Adım: Tabloda şu an manuel olarak "0 - 0" (İzin) seçilmiş günleri kaydet
+            let manualOffs = {};
+            let overtimeDebt = {}; // Fazla mesai borcu (saat olarak)
+            let empOrder = [...employees];
 
-        <!-- GÖRÜNÜM 1: 12 AYLIK GENEL TABLO -->
-        <div id="view-overview" class="space-y-6">
-            <div id="months-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-        </div>
-
-        <!-- GÖRÜNÜM 2: GÜNLÜK HEDEF VE SATIŞ TAKİBİ -->
-        <div id="view-daily" class="hidden space-y-6">
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0" id="month-pills"></div>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                    <div class="lg:col-span-4 space-y-3 border-b lg:border-b-0 lg:border-r border-slate-100 pb-4 lg:pb-0 lg:pr-6">
-                        <div class="flex items-center justify-between">
-                            <h2 id="detail-month-title" class="text-xl font-bold text-slate-900">Aralık 2026</h2>
-                            <span id="detail-days-badge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">31 Gün</span>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Aylık Satış Hedefi (₺)</label>
-                            <div class="relative">
-                                <input type="number" id="detail-month-target-input" placeholder="Örn: 2300000" 
-                                    class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-lg font-bold rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 transition">
-                                <span class="absolute right-4 top-3 text-slate-400 font-bold">₺</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="lg:col-span-4 grid grid-cols-2 gap-3 border-b lg:border-b-0 lg:border-r border-slate-100 pb-4 lg:pb-0 lg:pr-6">
-                        <div class="bg-indigo-50/60 p-3.5 rounded-xl border border-indigo-100">
-                            <div class="text-[11px] font-semibold text-indigo-600 uppercase">Sabit Günlük Hedef</div>
-                            <div id="detail-daily-target" class="text-base sm:text-lg font-bold text-indigo-950 mt-1">0 ₺</div>
-                            <div class="text-[11px] text-indigo-500 mt-0.5">Ay başı ortalaması</div>
-                        </div>
-
-                        <div class="bg-amber-50/60 p-3.5 rounded-xl border border-amber-100">
-                            <div class="text-[11px] font-semibold text-amber-700 uppercase">Dinamik Günlük</div>
-                            <div id="detail-dynamic-daily" class="text-base sm:text-lg font-bold text-amber-950 mt-1">0 ₺</div>
-                            <div class="text-[11px] text-amber-600 mt-0.5">Kalan günlere göre</div>
-                        </div>
-
-                        <div class="col-span-2 bg-emerald-50/70 p-3 rounded-xl border border-emerald-200/80 flex items-center justify-between">
-                            <div>
-                                <div class="text-[11px] font-bold text-emerald-800 uppercase" id="detail-todate-label">BUGÜNE KADAR GÜNCEL DURUM</div>
-                                <div class="text-xs text-emerald-700 mt-0.5">
-                                    Olması Gereken: <strong id="detail-todate-expected">0 ₺</strong>
-                                </div>
-                            </div>
-                            <div class="text-right">
-                                <span id="detail-todate-percent" class="text-lg font-extrabold text-emerald-700">%0.0</span>
-                                <span id="detail-todate-diff" class="block text-[10px] font-semibold text-emerald-600">Hedefte</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="lg:col-span-4 space-y-2">
-                        <div class="flex items-end justify-between">
-                            <div>
-                                <span class="text-xs font-semibold text-slate-500 block">AYLIK HEDEFİN NERESİNDESİN?</span>
-                                <span id="detail-actual-sum" class="text-lg font-bold text-emerald-600">0 ₺</span>
-                                <span id="detail-target-of" class="text-xs text-slate-400">/ 0 ₺</span>
-                            </div>
-                            <div id="detail-percent-text" class="text-2xl font-extrabold text-indigo-600">%0.0</div>
-                        </div>
-
-                        <div class="w-full bg-slate-100 rounded-full h-4 p-0.5 border border-slate-200 overflow-hidden relative">
-                            <div id="detail-progress-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
-                        </div>
-
-                        <div class="flex justify-between text-[10px] font-bold text-slate-400 px-1">
-                            <span id="milestone-25">%25</span>
-                            <span id="milestone-50">%50</span>
-                            <span id="milestone-75">%75</span>
-                            <span id="milestone-100">%100</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/50">
-                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">
-                        <i class="fa-regular fa-calendar-check text-indigo-600 mr-2"></i>Günlük Satış Giriş Tablosu
-                    </h3>
-                    <span class="text-xs text-slate-500">Girdiğiniz rakamlar Google Firebase'e anında kaydedilir.</span>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
-                                <th class="py-3 px-4 font-semibold">Tarih / Gün</th>
-                                <th class="py-3 px-4 font-semibold">Günlük Hedef</th>
-                                <th class="py-3 px-4 font-semibold w-44">Gerçekleşen Satış (₺)</th>
-                                <th class="py-3 px-4 font-semibold">Günlük Durum</th>
-                                <th class="py-3 px-4 font-semibold">Kümülatif Toplam</th>
-                                <th class="py-3 px-4 font-semibold w-48">Aylık Hedef İlerlemesi (%)</th>
-                            </tr>
-                        </thead>
-                        <tbody id="daily-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Şifre Ayarlama Modalı -->
-    <div id="pin-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100 space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 text-indigo-600">
-                    <i class="fa-solid fa-shield-halved text-xl"></i>
-                    <h3 class="text-lg font-bold text-slate-900">Uygulama Şifresi</h3>
-                </div>
-                <button onclick="closePinModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-            <p class="text-xs text-slate-500">Uygulama açılışında sorulacak 4-8 haneli sayısal bir şifre belirleyin.</p>
-            <input type="password" id="new-pin-input" inputmode="numeric" maxlength="8" placeholder="En az 4 hane..."
-                class="w-full text-center tracking-[0.4em] text-xl font-bold bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 outline-none">
-            <div class="flex items-center justify-between gap-2 pt-2">
-                <button id="remove-pin-btn" onclick="removePin()" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition">Şifreyi Kaldır</button>
-                <div class="flex gap-2 ml-auto">
-                    <button onclick="closePinModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">İptal</button>
-                    <button onclick="saveNewPin()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">Kaydet</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-        const DAYS_TR = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
-        const NOW = new Date();
-        let currentYear = NOW.getFullYear();
-        let selectedMonthIndex = NOW.getMonth();
-        let salesData = {};
-        const PIN_STORAGE_KEY = 'sales_tracker_pin_v1';
-        let isUnlockedThisSession = false;
-
-        // =========================================================================
-        // GOOGLE FIREBASE REALTIME DATABASE (ÖMÜR BOYU KALICI & ANLIK)
-        // =========================================================================
-        const FIREBASE_DB_URL = 'https://hillsatis-default-rtdb.europe-west1.firebasedatabase.app/satis_panel.json';
-        let lastDataHash = '';
-        let isSaving = false;
-
-        function setSyncBadge(state, text) {
-            const badge = document.getElementById('sync-status-badge');
-            const icon = document.getElementById('sync-status-icon');
-            const label = document.getElementById('sync-status-text');
-            if (!badge) return;
-            label.textContent = text;
-            if (state === 'ok') {
-                badge.className = "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-emerald-200 shadow-sm";
-                icon.className = "fa-solid fa-wifi text-emerald-600";
-            } else if (state === 'err') {
-                badge.className = "bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-rose-200";
-                icon.className = "fa-solid fa-triangle-exclamation text-rose-600";
-            } else {
-                badge.className = "bg-indigo-50 text-indigo-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-indigo-200";
-                icon.className = "fa-solid fa-rotate fa-spin text-indigo-600";
-            }
-        }
-
-        function computeHash(obj) {
-            try { return JSON.stringify(obj); } catch (e) { return ''; }
-        }
-
-        function hasAnyData(obj) {
-            if (!obj) return false;
-            for (const y in obj) {
-                for (const m in obj[y]) {
-                    if (Number(obj[y][m].target) > 0) return true;
-                    if (obj[y][m].days && Object.keys(obj[y][m].days).length > 0) return true;
+            // Eğer "Farklı Varyasyon Dene" tıklandıysa çalışan sırasını karıştır
+            if (isShuffle) {
+                for (let i = empOrder.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [empOrder[i], empOrder[j]] = [empOrder[j], empOrder[i]];
                 }
             }
-            return false;
-        }
 
-        async function pushToFirebase() {
-            if (isSaving) return;
-            isSaving = true;
-            setSyncBadge('busy', 'Kaydediliyor...');
-            try {
-                const payload = {
-                    salesData: salesData,
-                    pin: localStorage.getItem(PIN_STORAGE_KEY) || '',
-                    updatedAt: Date.now()
-                };
-                const res = await fetch(FIREBASE_DB_URL, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (res.ok) {
-                    lastDataHash = computeHash(salesData);
-                    setSyncBadge('ok', 'Firebase Bağlı');
-                } else {
-                    setSyncBadge('err', 'Bağlantı Hatası');
-                }
-            } catch (e) {
-                setSyncBadge('err', 'Bağlantı Hatası');
-            } finally {
-                isSaving = false;
-            }
-        }
+            employees.forEach(emp => {
+                manualOffs[emp.id] = [];
+                overtimeDebt[emp.id] = 0;
 
-        async function pullFromFirebase(notify = false) {
-            if (isSaving) return false;
-            const activeTag = document.activeElement ? document.activeElement.tagName : '';
-            if (activeTag === 'INPUT' && document.activeElement.id !== 'pin-login-input') return false;
-
-            try {
-                const res = await fetch(FIREBASE_DB_URL, { cache: 'no-store' });
-                if (!res.ok) {
-                    setSyncBadge('err', 'İzin Hatası');
-                    return false;
-                }
-                const data = await res.json();
-                // Firebase ilk kez boşsa ve bu cihazda veri varsa hemen Firebase'e gönder
-                if (!data || !data.salesData) {
-                    if (hasAnyData(salesData)) {
-                        await pushToFirebase();
+                if (schedule[emp.id]) {
+                    for (let d = 0; d < 7; d++) {
+                        if (schedule[emp.id][d] && schedule[emp.id][d].start === "0") {
+                            manualOffs[emp.id].push(d);
+                        }
                     }
-                    setSyncBadge('ok', 'Firebase Bağlı');
-                    return false;
+                } else {
+                    // İlk açılışta (tablo boşsa) kayıtlı sabit izin gününü al
+                    const off = parseInt(emp.offDay);
+                    if (off >= 0 && off <= 6) {
+                        manualOffs[emp.id].push(off);
+                    }
                 }
 
-                const incomingHash = computeHash(data.salesData);
-                if (incomingHash !== lastDataHash) {
-                    lastDataHash = incomingHash;
-                    salesData = data.salesData;
-                    localStorage.setItem('sales_tracker_pro_v1', JSON.stringify(salesData));
+                // Tüm günleri sıfırla ve sadece manuel izinleri yerleştir
+                schedule[emp.id] = Array(7).fill(null);
+                manualOffs[emp.id].forEach(offDay => {
+                    schedule[emp.id][offDay] = { start: "0", end: "0" };
+                });
+            });
 
-                    if (data.pin !== undefined) {
-                        if (data.pin) {
-                            localStorage.setItem(PIN_STORAGE_KEY, data.pin);
-                            showLockScreenIfNeeded();
+            // 2. Adım: İzin öncesi (10-19) / izin sonrası (13-22) kurallarını uygula
+            employees.forEach(emp => {
+                manualOffs[emp.id].forEach(off => {
+                    const prevDay = (off - 1 + 7) % 7;
+                    if (!schedule[emp.id][prevDay]) {
+                        schedule[emp.id][prevDay] = { start: "10", end: "19" };
+                    }
+                    const nextDay = (off + 1) % 7;
+                    if (!schedule[emp.id][nextDay]) {
+                        schedule[emp.id][nextDay] = { start: "13", end: "22" };
+                    }
+                });
+            });
+
+            // 3. Adım: Günlük kontroller (2+ izinli kuralı, üst üste aynı mesaiyi önleme ve Pazar 5 kişi kuralı)
+            for (let d = 0; d < 7; d++) {
+                const offEmps = empOrder.filter(emp => schedule[emp.id][d]?.start === "0");
+                const workingEmps = empOrder.filter(emp => schedule[emp.id][d]?.start !== "0");
+
+                // KURAL A: Eğer o gün 2 veya daha fazla kişi izinliyse:
+                // Sabah tek açılış (10-19), diğer çalışanlar 12-22 (+1 saat fazla mesai)
+                if (offEmps.length >= 2 && workingEmps.length >= 2) {
+                    // Varyasyon denerken sabah tek açılışı farklı kişilere ver
+                    let pool = [...workingEmps];
+                    if (isShuffle) {
+                        for (let i = pool.length - 1; i > 0; i--) {
+                            const j = Math.floor(Math.random() * (i + 1));
+                            [pool[i], pool[j]] = [pool[j], pool[i]];
+                        }
+                    }
+                    let openerAssigned = false;
+                    pool.forEach(emp => {
+                        if (!openerAssigned) {
+                            schedule[emp.id][d] = { start: "10", end: "19" };
+                            openerAssigned = true;
                         } else {
-                            localStorage.removeItem(PIN_STORAGE_KEY);
-                            updatePinButtonUI(false);
+                            schedule[emp.id][d] = { start: "12", end: "22" };
+                            overtimeDebt[emp.id] += 1; // 1 saat fazla mesai birikti
+                        }
+                    });
+                    continue;
+                }
+
+                // Normal gün: Boşta kalanları sabah/akşam eşitleyerek ve üst üste aynı mesaiyi engelleyerek doldur
+                let morningCount = 0;
+                let eveningCount = 0;
+                let unassigned = [];
+
+                workingEmps.forEach(emp => {
+                    const s = schedule[emp.id][d];
+                    if (s) {
+                        if (s.start === "10") morningCount++;
+                        if (s.start === "13") eveningCount++;
+                    } else {
+                        unassigned.push(emp);
+                    }
+                });
+
+                // Önceki günkü vardiyasına göre ters vardiya tercih edenleri önceliklendir
+                unassigned.sort((a, b) => {
+                    const prevA = schedule[a.id][(d - 1 + 7) % 7]?.start;
+                    const prevB = schedule[b.id][(d - 1 + 7) % 7]?.start;
+                    if (prevA === prevB) return isShuffle ? (Math.random() - 0.5) : 0;
+                    return prevA === "13" ? -1 : 1; // Dün akşamcı olanı bugün sabahçıya yaklaştır
+                });
+
+                unassigned.forEach(emp => {
+                    const prevDay = (d - 1 + 7) % 7;
+                    const prevShift = schedule[emp.id][prevDay];
+                    
+                    let assignMorning = true;
+
+                    // Öncelik: Üst üste aynı vardiya olmasın (dün sabahçıysa bugün akşamcı, dün akşamcıysa bugün sabahçı)
+                    if (prevShift && prevShift.start === "10") {
+                        assignMorning = false;
+                    } else if (prevShift && prevShift.start === "13") {
+                        assignMorning = true;
+                    } else {
+                        // Dün izinliyse veya belirsizse, gün içi dengeye göre ata
+                        assignMorning = morningCount <= eveningCount;
+                    }
+
+                    // Eğer gün içi dengesizlik çok açıldıysa (ör. fark 2+ ise) dengeyi koru
+                    if (assignMorning && morningCount - eveningCount >= 2) {
+                        assignMorning = false;
+                    } else if (!assignMorning && eveningCount - morningCount >= 2) {
+                        assignMorning = true;
+                    }
+
+                    if (assignMorning) {
+                        schedule[emp.id][d] = { start: "10", end: "19" };
+                        morningCount++;
+                    } else {
+                        schedule[emp.id][d] = { start: "13", end: "22" };
+                        eveningCount++;
+                    }
+                });
+
+                // KURAL B: Pazar günü (d === 6) ve 5 kişi çalışıyorsa 1 kişi ara vardiya (12-21)
+                if (d === 6 && workingEmps.length === 5) {
+                    const mEmps = workingEmps.filter(e => schedule[e.id][d]?.start === "10");
+                    const eEmps = workingEmps.filter(e => schedule[e.id][d]?.start === "13");
+                    let candidate = null;
+                    if (mEmps.length >= 3) candidate = mEmps[isShuffle ? Math.floor(Math.random() * mEmps.length) : mEmps.length - 1];
+                    else if (eEmps.length >= 3) candidate = eEmps[isShuffle ? Math.floor(Math.random() * eEmps.length) : eEmps.length - 1];
+                    else if (workingEmps.length > 0) candidate = workingEmps[isShuffle ? Math.floor(Math.random() * workingEmps.length) : 2];
+
+                    if (candidate) {
+                        schedule[candidate.id][d] = { start: "12", end: "21" };
+                    }
+                }
+            }
+
+        // --- EXCEL'E KOPYALAMA (GÖRSELDEKİ GİBİ STİLLİ TABLO FORMATI + OTOMATİK İZİN NOTU) ---
+        function copyForExcel() {
+            let dates = [];
+            for (let i = 0; i < 7; i++) {
+                let d = new Date(currentStartDate);
+                d.setDate(d.getDate() + i);
+                dates.push(`${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`);
+            }
+
+            // Excel'e yapıştırıldığında renk, kenarlık ve hücre birleştirmelerini koruyan HTML tablo
+            let tableHtml = `<table border="1" style="border-collapse: collapse; font-family: Calibri, Arial, sans-serif; font-size: 11pt; text-align: center;">`;
+            tableHtml += `<thead><tr>`;
+            tableHtml += `<th style="background-color: #000000; color: #ffffff; font-weight: bold; padding: 6px 12px; border: 1px solid #000000; text-align: center;">HİLLTOWN</th>`;
+            dates.forEach(date => {
+                tableHtml += `<th colspan="2" style="background-color: #d9d9d9; color: #000000; font-weight: bold; padding: 6px 8px; border: 1px solid #000000; text-align: center;">${date}</th>`;
+            });
+            tableHtml += `</tr></thead><tbody>`;
+
+            let extraLeaveNotes = [];
+            employees.forEach(emp => {
+                let offCount = 0;
+                tableHtml += `<tr>`;
+                tableHtml += `<td style="background-color: #ffffff; color: #000000; font-weight: normal; padding: 5px 10px; border: 1px solid #000000; text-align: center; white-space: nowrap;">${emp.name}</td>`;
+                for (let d = 0; d < 7; d++) {
+                    const s = schedule[emp.id]?.[d] || { start: "10", end: "19" };
+                    if (s.start === "0" && s.end === "0") offCount++;
+                    tableHtml += `<td style="background-color: #ffffff; color: #000000; padding: 5px 10px; border: 1px solid #000000; text-align: center;">${s.start}</td>`;
+                    tableHtml += `<td style="background-color: #ffffff; color: #000000; padding: 5px 10px; border: 1px solid #000000; text-align: center;">${s.end}</td>`;
+                }
+                tableHtml += `</tr>`;
+
+                // 1 günden fazla izinli olanları not olarak ekle (Görseldeki gibi)
+                if (offCount > 1) {
+                    extraLeaveNotes.push(`${emp.name} ${offCount - 1} GÜN ALACAK İZİN KULLANMIŞTIR.`);
+                }
+            });
+            tableHtml += `</tbody></table>`;
+
+            if (extraLeaveNotes.length > 0) {
+                tableHtml += `<br><table>`;
+                extraLeaveNotes.forEach(note => {
+                    tableHtml += `<tr><td colspan="15" style="font-family: Calibri, Arial, sans-serif; font-size: 11pt; text-align: left; border: none; padding: 4px 0;">${note}</td></tr>`;
+                });
+                tableHtml += `</table>`;
+            }
+
+            // Panoya HTML (Excel stilli) olarak kopyalama
+            let tempDiv = document.createElement("div");
+            tempDiv.innerHTML = tableHtml;
+            tempDiv.style.position = "fixed";
+            tempDiv.style.left = "-9999px";
+            document.body.appendChild(tempDiv);
+
+            const range = document.createRange();
+            range.selectNodeContents(tempDiv);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+
+            try {
+                document.execCommand("copy");
+                showToast("Görseldeki Excel formatı ve izin notlarıyla kopyalandı!");
+            } catch (err) {
+                showToast("Kopyalama başarısız oldu.");
+            }
+            selection.removeAllRanges();
+            document.body.removeChild(tempDiv);
+        }
+                } else {
+                    // İlk açılışta (tablo boşsa) kayıtlı sabit izin gününü al
+                    const off = parseInt(emp.offDay);
+                    if (off >= 0 && off <= 6) {
+                        manualOffs[emp.id].push(off);
+                    }
+                }
+
+                // Tüm günleri sıfırla ve sadece manuel izinleri yerleştir
+                schedule[emp.id] = Array(7).fill(null);
+                manualOffs[emp.id].forEach(offDay => {
+                    schedule[emp.id][offDay] = { start: "0", end: "0" };
+                });
+            });
+
+            // 2. Adım: İzin öncesi (10-19) / izin sonrası (13-22) kurallarını uygula
+            employees.forEach(emp => {
+                manualOffs[emp.id].forEach(off => {
+                    const prevDay = (off - 1 + 7) % 7;
+                    if (!schedule[emp.id][prevDay]) {
+                        schedule[emp.id][prevDay] = { start: "10", end: "19" };
+                    }
+                    const nextDay = (off + 1) % 7;
+                    if (!schedule[emp.id][nextDay]) {
+                        schedule[emp.id][nextDay] = { start: "13", end: "22" };
+                    }
+                });
+            });
+
+            // 3. Adım: Günlük kontroller (2+ izinli kuralı ve Pazar 5 kişi kuralı)
+            for (let d = 0; d < 7; d++) {
+                const offEmps = employees.filter(emp => schedule[emp.id][d]?.start === "0");
+                const workingEmps = employees.filter(emp => schedule[emp.id][d]?.start !== "0");
+
+                // KURAL A: Eğer o gün 2 veya daha fazla kişi izinliyse:
+                // Sabah tek açılış (10-19), diğer çalışanlar 12-22 (+1 saat fazla mesai)
+                if (offEmps.length >= 2 && workingEmps.length >= 2) {
+                    // İlk çalışanı sabahçı (10-19) yap, gerisini 12-22 yap
+                    let openerAssigned = false;
+                    workingEmps.forEach(emp => {
+                        if (!openerAssigned) {
+                            schedule[emp.id][d] = { start: "10", end: "19" };
+                            openerAssigned = true;
+                        } else {
+                            schedule[emp.id][d] = { start: "12", end: "22" };
+                            overtimeDebt[emp.id] += 1; // 1 saat fazla mesai birikti
+                        }
+                    });
+                    continue; // Bu günü tamamladık, sonraki güne geç
+                }
+
+                // Normal gün: Boşta kalanları sabah/akşam eşitleyerek doldur
+                let morningCount = 0;
+                let eveningCount = 0;
+                let unassigned = [];
+
+                workingEmps.forEach(emp => {
+                    const s = schedule[emp.id][d];
+                    if (s) {
+                        if (s.start === "10") morningCount++;
+                        if (s.start === "13") eveningCount++;
+                    } else {
+                        unassigned.push(emp);
+                    }
+                });
+
+                unassigned.forEach(emp => {
+                    const prevDay = (d - 1 + 7) % 7;
+                    const prevShift = schedule[emp.id][prevDay];
+                    
+                    let assignMorning = true;
+
+                    if (morningCount < eveningCount) {
+                        assignMorning = true;
+                    } else if (eveningCount < morningCount) {
+                        assignMorning = false;
+                    } else {
+                        if (prevShift && prevShift.start === "10") {
+                            assignMorning = false;
+                        } else if (prevShift && prevShift.start === "13") {
+                            assignMorning = true;
+                        } else {
+                            assignMorning = (emp.id + d) % 2 === 0;
                         }
                     }
 
-                    ensureYearStructure(currentYear);
-                    updateYearlySummary();
-                    renderOverviewGrid();
-                    renderDailyView();
-                    if (notify) showToast("Güncel veriler Firebase'den çekildi!");
-                    setSyncBadge('ok', 'Firebase Bağlı');
-                    return true;
-                }
-                setSyncBadge('ok', 'Firebase Bağlı');
-            } catch (e) {
-                setSyncBadge('err', 'İnternet Yok');
-            }
-            return false;
-        }
-
-        async function manualSyncAction() {
-            setSyncBadge('busy', 'Eşitleniyor...');
-            const updated = await pullFromFirebase(true);
-            if (!updated && hasAnyData(salesData)) {
-                await pushToFirebase();
-                showToast("Veriler Firebase'e kaydedildi ve eşitlendi!");
-            } else if (!updated) {
-                showToast("Tüm cihazlar güncel!");
-            }
-        }
-
-        // =========================================================================
-        // ŞİFRE / PIN KİLİDİ
-        // =========================================================================
-        function showLockScreenIfNeeded() {
-            const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
-            updatePinButtonUI(!!savedPin);
-            const lockScreen = document.getElementById('pin-lock-screen');
-            if (savedPin && !isUnlockedThisSession) {
-                lockScreen.classList.remove('hidden');
-                setTimeout(() => {
-                    const inp = document.getElementById('pin-login-input');
-                    if (inp) inp.focus();
-                }, 100);
-            } else {
-                lockScreen.classList.add('hidden');
-            }
-        }
-
-        function verifyPin() {
-            const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
-            const entered = document.getElementById('pin-login-input').value.trim();
-            const errEl = document.getElementById('pin-error-msg');
-            if (entered === savedPin) {
-                isUnlockedThisSession = true;
-                document.getElementById('pin-lock-screen').classList.add('hidden');
-                document.getElementById('pin-login-input').value = '';
-                errEl.classList.add('hidden');
-            } else {
-                errEl.classList.remove('hidden');
-                document.getElementById('pin-login-input').value = '';
-            }
-        }
-
-        function updatePinButtonUI(hasPin) {
-            const label = document.getElementById('pin-btn-label');
-            if (label) label.textContent = hasPin ? "Şifre Aktif" : "Şifre Koy";
-            const removeBtn = document.getElementById('remove-pin-btn');
-            if (removeBtn) {
-                if (hasPin) removeBtn.classList.remove('hidden');
-                else removeBtn.classList.add('hidden');
-            }
-        }
-
-        function openPinModal() {
-            document.getElementById('new-pin-input').value = '';
-            document.getElementById('pin-modal').classList.remove('hidden');
-            document.getElementById('pin-modal').classList.add('flex');
-        }
-
-        function closePinModal() {
-            document.getElementById('pin-modal').classList.add('hidden');
-            document.getElementById('pin-modal').classList.remove('flex');
-        }
-
-        function saveNewPin() {
-            const val = document.getElementById('new-pin-input').value.trim();
-            if (val.length < 4) { showToast("Şifre en az 4 haneli olmalıdır"); return; }
-            localStorage.setItem(PIN_STORAGE_KEY, val);
-            isUnlockedThisSession = true;
-            updatePinButtonUI(true);
-            closePinModal();
-            saveStorage();
-            showToast("Uygulama şifresi kaydedildi");
-        }
-
-        function removePin() {
-            localStorage.removeItem(PIN_STORAGE_KEY);
-            isUnlockedThisSession = false;
-            updatePinButtonUI(false);
-            closePinModal();
-            saveStorage();
-            showToast("Şifre kaldırıldı");
-        }
-
-        // =========================================================================
-        // TEMEL HESAPLAMA VE ARAYÜZ FONKSİYONLARI
-        // =========================================================================
-        const formatCurrency = (val) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(val || 0);
-
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-msg').textContent = message;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2000);
-        }
-
-        function loadStorage() {
-            try {
-                const saved = localStorage.getItem('sales_tracker_pro_v1');
-                if (saved) salesData = JSON.parse(saved);
-            } catch (e) {}
-            ensureYearStructure(currentYear);
-            lastDataHash = computeHash(salesData);
-        }
-
-        function saveStorage() {
-            try {
-                localStorage.setItem('sales_tracker_pro_v1', JSON.stringify(salesData));
-                pushToFirebase();
-            } catch (e) {}
-        }
-
-        function ensureYearStructure(year) {
-            if (!salesData[year]) salesData[year] = {};
-            for (let m = 0; m < 12; m++) {
-                if (!salesData[year][m]) salesData[year][m] = { target: 0, days: {} };
-            }
-        }
-
-        function getMonthDaysInfo(year, monthIndex) {
-            const totalDays = new Date(year, monthIndex + 1, 0).getDate();
-            const daysList = [];
-            for (let d = 1; d <= totalDays; d++) {
-                const dateObj = new Date(year, monthIndex, d);
-                const dayOfWeek = dateObj.getDay();
-                daysList.push({
-                    dayNum: d,
-                    dayName: DAYS_TR[dayOfWeek],
-                    isWeekend: (dayOfWeek === 0 || dayOfWeek === 6)
-                });
-            }
-            return { totalDays, activeDaysCount: totalDays, daysList };
-        }
-
-        function getMonthActualSum(year, monthIndex) {
-            const daysObj = salesData[year][monthIndex].days || {};
-            return Object.values(daysObj).reduce((sum, val) => sum + (Number(val) || 0), 0);
-        }
-
-        function updateYearlySummary() {
-            let totalTarget = 0, totalActual = 0;
-            for (let m = 0; m < 12; m++) {
-                totalTarget += Number(salesData[currentYear][m].target) || 0;
-                totalActual += getMonthActualSum(currentYear, m);
-            }
-            const remaining = Math.max(0, totalTarget - totalActual);
-            const percent = totalTarget > 0 ? (totalActual / totalTarget) * 100 : 0;
-
-            document.getElementById('yearly-target-display').textContent = formatCurrency(totalTarget);
-            document.getElementById('yearly-actual-display').textContent = formatCurrency(totalActual);
-            document.getElementById('yearly-remaining-display').textContent = formatCurrency(remaining);
-            document.getElementById('yearly-percent-badge').textContent = `%${percent.toFixed(1)}`;
-            document.getElementById('yearly-progress-bar').style.width = `${Math.min(100, percent)}%`;
-
-            const todayDate = new Date();
-            const activeMonth = todayDate.getMonth();
-            const todayDay = todayDate.getDate();
-            const activeMonthTarget = Number(salesData[currentYear][activeMonth].target) || 0;
-            const activeMonthDays = getMonthDaysInfo(currentYear, activeMonth).totalDays;
-            const dailyAvg = activeMonthTarget > 0 ? activeMonthTarget / activeMonthDays : 0;
-
-            let elapsedDays = todayDay;
-            if (currentYear < todayDate.getFullYear()) elapsedDays = activeMonthDays;
-            if (currentYear > todayDate.getFullYear()) elapsedDays = 0;
-
-            const expectedToDate = dailyAvg * elapsedDays;
-            const actualMonthToDate = getMonthActualSum(currentYear, activeMonth);
-            const pacePercent = expectedToDate > 0 ? (actualMonthToDate / expectedToDate) * 100 : 0;
-
-            document.getElementById('today-pace-label').textContent = `${todayDay} ${MONTHS[activeMonth].toUpperCase()} İTİBARIYLA`;
-            document.getElementById('today-expected-display').textContent = formatCurrency(expectedToDate);
-            document.getElementById('today-pace-badge').textContent = `%${pacePercent.toFixed(1)}`;
-            document.getElementById('today-pace-bar').style.width = `${Math.min(100, pacePercent)}%`;
-        }
-
-        function renderOverviewGrid() {
-            const grid = document.getElementById('months-grid');
-            grid.innerHTML = '';
-
-            for (let m = 0; m < 12; m++) {
-                const monthData = salesData[currentYear][m];
-                const target = Number(monthData.target) || 0;
-                const actual = getMonthActualSum(currentYear, m);
-                const daysInfo = getMonthDaysInfo(currentYear, m);
-                const dailyTarget = target > 0 ? target / daysInfo.activeDaysCount : 0;
-                const percent = target > 0 ? (actual / target) * 100 : 0;
-
-                let progressColor = "bg-indigo-600", badgeColor = "bg-slate-100 text-slate-600";
-                if (percent >= 100) { progressColor = "bg-emerald-500"; badgeColor = "bg-emerald-100 text-emerald-700"; }
-                else if (percent >= 75) { progressColor = "bg-blue-500"; badgeColor = "bg-blue-100 text-blue-700"; }
-                else if (percent >= 50) { progressColor = "bg-indigo-500"; badgeColor = "bg-indigo-100 text-indigo-700"; }
-                else if (percent > 0) { progressColor = "bg-amber-500"; badgeColor = "bg-amber-100 text-amber-700"; }
-
-                const card = document.createElement('div');
-                card.className = "bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between";
-                card.innerHTML = `
-                    <div>
-                        <div class="flex items-center justify-between mb-3">
-                            <div class="flex items-center gap-2">
-                                <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center">${m + 1}</span>
-                                <h3 class="font-bold text-slate-900 text-base">${MONTHS[m]}</h3>
-                            </div>
-                            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${badgeColor}">%${percent.toFixed(1)}</span>
-                        </div>
-                        <div class="mb-3">
-                            <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Aylık Hedef (₺)</label>
-                            <div class="relative">
-                                <input type="number" value="${target > 0 ? target : ''}" placeholder="Hedef girin..."
-                                    onchange="updateMonthTarget(${m}, this.value)"
-                                    class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 transition">
-                                <span class="absolute right-3 top-2 text-slate-400 text-xs font-bold">₺</span>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100 mb-4 text-xs">
-                            <div>
-                                <span class="text-slate-400 block text-[11px]">Günlük Hedef (${daysInfo.activeDaysCount}g)</span>
-                                <span class="font-bold text-indigo-600 text-sm">${formatCurrency(dailyTarget)}</span>
-                            </div>
-                            <div class="text-right">
-                                <span class="text-slate-400 block text-[11px]">Gerçekleşen</span>
-                                <span class="font-bold text-emerald-600 text-sm">${formatCurrency(actual)}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="w-full bg-slate-100 rounded-full h-2 mb-3 overflow-hidden">
-                            <div class="${progressColor} h-2 rounded-full transition-all duration-500" style="width: ${Math.min(100, percent)}%"></div>
-                        </div>
-                        <button onclick="openMonthDetail(${m})" class="w-full py-2 px-3 bg-slate-100 hover:bg-indigo-600 text-slate-700 hover:text-white font-semibold text-xs rounded-xl transition flex items-center justify-center gap-2">
-                            <span>Günlük Takip & Satış Gir</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </button>
-                    </div>
-                `;
-                grid.appendChild(card);
-            }
-        }
-
-        function updateMonthTarget(monthIndex, value) {
-            salesData[currentYear][monthIndex].target = Math.max(0, Number(value) || 0);
-            saveStorage();
-            updateYearlySummary();
-            renderOverviewGrid();
-            if (selectedMonthIndex === monthIndex) renderDailyView();
-            showToast(`${MONTHS[monthIndex]} hedefi kaydedildi`);
-        }
-
-        function switchView(viewName) {
-            const viewOverview = document.getElementById('view-overview');
-            const viewDaily = document.getElementById('view-daily');
-            const tabOverview = document.getElementById('tab-overview');
-            const tabDaily = document.getElementById('tab-daily');
-
-            if (viewName === 'overview') {
-                viewOverview.classList.remove('hidden');
-                viewDaily.classList.add('hidden');
-                tabOverview.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition";
-                tabDaily.className = "px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition";
-                renderOverviewGrid();
-            } else {
-                viewOverview.classList.add('hidden');
-                viewDaily.classList.remove('hidden');
-                tabDaily.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition";
-                tabOverview.className = "px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition";
-                renderMonthPills();
-                renderDailyView();
-            }
-        }
-
-        function openMonthDetail(monthIndex) {
-            selectedMonthIndex = monthIndex;
-            switchView('daily');
-        }
-
-        function renderMonthPills() {
-            const container = document.getElementById('month-pills');
-            container.innerHTML = '';
-            MONTHS.forEach((mName, idx) => {
-                const isSelected = idx === selectedMonthIndex;
-                const btn = document.createElement('button');
-                btn.textContent = mName;
-                btn.onclick = () => { selectedMonthIndex = idx; renderMonthPills(); renderDailyView(); };
-                btn.className = isSelected
-                    ? "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm whitespace-nowrap transition"
-                    : "px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition";
-                container.appendChild(btn);
-            });
-        }
-
-        function renderDailyView() {
-            const monthData = salesData[currentYear][selectedMonthIndex];
-            const target = Number(monthData.target) || 0;
-            const daysInfo = getMonthDaysInfo(currentYear, selectedMonthIndex);
-            const fixedDailyTarget = target > 0 ? target / daysInfo.activeDaysCount : 0;
-
-            document.getElementById('detail-month-title').textContent = `${MONTHS[selectedMonthIndex]} ${currentYear}`;
-            document.getElementById('detail-days-badge').textContent = `${daysInfo.totalDays} Gün`;
-
-            const targetInput = document.getElementById('detail-month-target-input');
-            targetInput.value = target > 0 ? target : '';
-            targetInput.onchange = (e) => updateMonthTarget(selectedMonthIndex, e.target.value);
-
-            const actualSum = getMonthActualSum(currentYear, selectedMonthIndex);
-            const percent = target > 0 ? (actualSum / target) * 100 : 0;
-
-            let enteredDaysCount = 0;
-            daysInfo.daysList.forEach(d => {
-                if (monthData.days[d.dayNum] !== undefined && monthData.days[d.dayNum] !== '') enteredDaysCount++;
-            });
-            const remainingActiveDays = Math.max(1, daysInfo.activeDaysCount - enteredDaysCount);
-            const remainingAmount = Math.max(0, target - actualSum);
-            const dynamicDaily = target > 0 ? remainingAmount / remainingActiveDays : 0;
-
-            document.getElementById('detail-daily-target').textContent = formatCurrency(fixedDailyTarget);
-            document.getElementById('detail-dynamic-daily').textContent = formatCurrency(dynamicDaily);
-            document.getElementById('detail-actual-sum').textContent = formatCurrency(actualSum);
-            document.getElementById('detail-target-of').textContent = `/ ${formatCurrency(target)}`;
-            document.getElementById('detail-percent-text').textContent = `%${percent.toFixed(1)}`;
-            document.getElementById('detail-progress-bar').style.width = `${Math.min(100, percent)}%`;
-
-            const todayObj = new Date();
-            let daysPassedInSelectedMonth = daysInfo.totalDays;
-            let toDateTitle = `${MONTHS[selectedMonthIndex].toUpperCase()} HEDEF DURUMU`;
-
-            if (currentYear === todayObj.getFullYear()) {
-                if (selectedMonthIndex === todayObj.getMonth()) {
-                    daysPassedInSelectedMonth = todayObj.getDate();
-                    toDateTitle = `${todayObj.getDate()} ${MONTHS[selectedMonthIndex].toUpperCase()} İTİBARIYLA GÜNCEL`;
-                } else if (selectedMonthIndex > todayObj.getMonth()) {
-                    daysPassedInSelectedMonth = 0;
-                    toDateTitle = `HENÜZ BAŞLAMAMIŞ AY`;
-                }
-            } else if (currentYear > todayObj.getFullYear()) {
-                daysPassedInSelectedMonth = 0;
-            }
-
-            const expectedCumulativeToday = fixedDailyTarget * daysPassedInSelectedMonth;
-            const currentPaceRatio = expectedCumulativeToday > 0 ? (actualSum / expectedCumulativeToday) * 100 : 0;
-            const diffAmount = actualSum - expectedCumulativeToday;
-
-            document.getElementById('detail-todate-label').textContent = toDateTitle;
-            document.getElementById('detail-todate-expected').textContent = formatCurrency(expectedCumulativeToday);
-            document.getElementById('detail-todate-percent').textContent = `%${currentPaceRatio.toFixed(1)}`;
-            
-            const diffEl = document.getElementById('detail-todate-diff');
-            if (expectedCumulativeToday === 0) {
-                diffEl.textContent = "Hedef bekleniyor";
-                diffEl.className = "block text-[10px] font-semibold text-slate-400";
-            } else if (diffAmount >= 0) {
-                diffEl.textContent = `+${formatCurrency(diffAmount)} öndesiniz`;
-                diffEl.className = "block text-[10px] font-bold text-emerald-600";
-            } else {
-                diffEl.textContent = `${formatCurrency(Math.abs(diffAmount))} geridesiniz`;
-                diffEl.className = "block text-[10px] font-bold text-rose-600";
-            }
-
-            [25, 50, 75, 100].forEach(ms => {
-                const el = document.getElementById(`milestone-${ms}`);
-                el.className = percent >= ms ? "text-emerald-600 font-extrabold" : "text-slate-400 font-bold";
-            });
-
-            const tbody = document.getElementById('daily-table-body');
-            tbody.innerHTML = '';
-            let cumulativeActual = 0;
-
-            daysInfo.daysList.forEach(dayObj => {
-                const dayTarget = fixedDailyTarget;
-                const rawVal = monthData.days[dayObj.dayNum];
-                const dayActual = rawVal !== undefined && rawVal !== '' ? Number(rawVal) : null;
-                if (dayActual !== null) cumulativeActual += dayActual;
-                const cumulativePercent = target > 0 ? (cumulativeActual / target) * 100 : 0;
-
-                let statusBadge = `<span class="text-xs text-slate-400">-</span>`;
-                if (dayActual !== null && dayTarget > 0) {
-                    if (dayActual >= dayTarget) {
-                        const diffPct = (((dayActual - dayTarget) / dayTarget) * 100).toFixed(0);
-                        statusBadge = `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-md">+%${diffPct} Hedef Üstü</span>`;
+                    if (assignMorning) {
+                        schedule[emp.id][d] = { start: "10", end: "19" };
+                        morningCount++;
                     } else {
-                        const ratio = ((dayActual / dayTarget) * 100).toFixed(0);
-                        statusBadge = `<span class="text-[11px] font-semibold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-md">%${ratio} Karşılandı</span>`;
+                        schedule[emp.id][d] = { start: "13", end: "22" };
+                        eveningCount++;
+                    }
+                });
+
+                // KURAL B: Pazar günü (d === 6) ve 5 kişi çalışıyorsa 1 kişi ara vardiya (12-21)
+                if (d === 6 && workingEmps.length === 5) {
+                    // Sabahçılardan veya akşamcılardan fazla olan gruptan 1 kişiyi 12-21 yap
+                    const mEmps = workingEmps.filter(e => schedule[e.id][d]?.start === "10");
+                    const eEmps = workingEmps.filter(e => schedule[e.id][d]?.start === "13");
+                    let candidate = null;
+                    if (mEmps.length >= 3) candidate = mEmps[mEmps.length - 1];
+                    else if (eEmps.length >= 3) candidate = eEmps[eEmps.length - 1];
+                    else if (workingEmps.length > 0) candidate = workingEmps[2];
+
+                    if (candidate) {
+                        schedule[candidate.id][d] = { start: "12", end: "21" };
                     }
                 }
-
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-indigo-50/30 transition";
-                tr.innerHTML = `
-                    <td class="py-2.5 px-4 whitespace-nowrap">
-                        <div class="font-bold text-slate-800">${dayObj.dayNum} ${MONTHS[selectedMonthIndex]}</div>
-                        <div class="text-xs ${dayObj.isWeekend ? 'text-indigo-500 font-medium' : 'text-slate-400'}">${dayObj.dayName}</div>
-                    </td>
-                    <td class="py-2.5 px-4 font-semibold text-slate-600 whitespace-nowrap">${formatCurrency(dayTarget)}</td>
-                    <td class="py-2.5 px-4">
-                        <div class="relative">
-                            <input type="number" value="${dayActual !== null ? dayActual : ''}" placeholder="0"
-                                onchange="updateDailySale(${dayObj.dayNum}, this.value)"
-                                class="w-full bg-white border border-slate-300 focus:border-indigo-500 rounded-lg px-3 py-1.5 text-sm font-bold text-slate-900">
-                            <span class="absolute right-2.5 top-2 text-slate-400 text-xs">₺</span>
-                        </div>
-                    </td>
-                    <td class="py-2.5 px-4 whitespace-nowrap">${statusBadge}</td>
-                    <td class="py-2.5 px-4 font-bold text-slate-800 whitespace-nowrap">${formatCurrency(cumulativeActual)}</td>
-                    <td class="py-2.5 px-4">
-                        <div class="flex items-center gap-2">
-                            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                                <div class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: ${Math.min(100, cumulativePercent)}%"></div>
-                            </div>
-                            <span class="text-xs font-extrabold text-indigo-700 w-12 text-right">%${cumulativePercent.toFixed(1)}</span>
-                        </div>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        function updateDailySale(dayNum, value) {
-            if (value === '' || value === null) delete salesData[currentYear][selectedMonthIndex].days[dayNum];
-            else salesData[currentYear][selectedMonthIndex].days[dayNum] = Math.max(0, Number(value) || 0);
-            saveStorage();
-            updateYearlySummary();
-            renderDailyView();
-            showToast(`${dayNum} ${MONTHS[selectedMonthIndex]} satışı kaydedildi`);
-        }
-
-        function exportToCSV() {
-            let csvContent = "\uFEFFYil;Ay;Aylik Hedef;Gerceklesen Satis;Basari Yuzdesi;Gunluk Ortalama Hedef\n";
-            for (let m = 0; m < 12; m++) {
-                const target = Number(salesData[currentYear][m].target) || 0;
-                const actual = getMonthActualSum(currentYear, m);
-                const daysInfo = getMonthDaysInfo(currentYear, m);
-                const dailyTarget = target > 0 ? (target / daysInfo.activeDaysCount).toFixed(2) : 0;
-                const pct = target > 0 ? ((actual / target) * 100).toFixed(2) : 0;
-                csvContent += `${currentYear};${MONTHS[m]};${target};${actual};%${pct};${dailyTarget}\n`;
             }
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.setAttribute("href", url);
-            link.setAttribute("download", `Satis_Hedef_Raporu_${currentYear}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+
+            // 4. Adım: Biriken fazla mesaiyi (12-22) izin dönüşü ilk iş gününe geç gelme olarak yansıt
+            employees.forEach(emp => {
+                if (overtimeDebt[emp.id] > 0 && manualOffs[emp.id].length > 0) {
+                    const off = manualOffs[emp.id][0];
+                    const returnDay = (off + 1) % 7;
+                    const s = schedule[emp.id][returnDay];
+                    if (s && s.start !== "0") {
+                        const newStart = Math.min(18, parseInt(s.start) + overtimeDebt[emp.id]);
+                        schedule[emp.id][returnDay] = { start: String(newStart), end: s.end };
+                    }
+                }
+            });
+
+            renderTable();
+            showToast("Manuel izinler korundu, geri kalan vardiyalar otomatik dolduruldu!");
         }
 
-        document.getElementById('year-select').addEventListener('change', (e) => {
-            currentYear = Number(e.target.value);
-            ensureYearStructure(currentYear);
-            updateYearlySummary();
-            renderOverviewGrid();
-            renderDailyView();
-        });
+        // --- TABLOYU ÇİZME ---
+        function renderTable() {
+            const table = document.getElementById('scheduleTable');
+            const statsTable = document.getElementById('statsTable');
+            
+            // Tarih başlıklarını oluştur
+            let dates = [];
+            for (let i = 0; i < 7; i++) {
+                let d = new Date(currentStartDate);
+                d.setDate(d.getDate() + i);
+                dates.push(`${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`);
+            }
 
-        window.addEventListener('DOMContentLoaded', () => {
-            showLockScreenIfNeeded();
-            const yearSelect = document.getElementById('year-select');
-            if ([2025, 2026, 2027].includes(currentYear)) yearSelect.value = currentYear;
-            loadStorage();
-            updateYearlySummary();
-            renderOverviewGrid();
-            pullFromFirebase(false);
-            setInterval(() => pullFromFirebase(false), 2000);
-        });
+            // Üst Başlık (Excel'deki siyah/gri tasarım)
+            let html = `
+                <thead>
+                    <tr>
+                        <th class="bg-black text-white font-bold text-sm sm:text-base px-4 py-3 text-left min-w-[180px] sticky left-0 z-10">HİLLTOWN</th>
+                        ${dates.map((date, idx) => `
+                            <th colspan="2" class="bg-slate-200 text-slate-900 font-bold text-xs sm:text-sm px-2 py-2 min-w-[90px]">
+                                <div>${date}</div>
+                                <div class="text-[10px] font-medium text-slate-600 uppercase">${dayNames[idx]}</div>
+                            </th>
+                        `).join('')}
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+
+            // Personel Satırları
+            employees.forEach(emp => {
+                html += `<tr class="hover:bg-slate-50 transition-colors">`;
+                html += `<td class="bg-white font-semibold text-xs sm:text-sm text-left px-4 py-3 text-slate-900 sticky left-0 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">${emp.name}</td>`;
+                
+                for (let d = 0; d < 7; d++) {
+                    const s = schedule[emp.id]?.[d] || { start: "10", end: "19" };
+                    const styleObj = shiftOptions.find(opt => opt.start === s.start && opt.end === s.end) || shiftOptions[0];
+                    
+                    html += `
+                        <td onclick="cycleShift(${emp.id}, ${d})" class="${styleObj.color} cursor-pointer select-none py-3 px-1.5 text-xs sm:text-sm font-medium w-11 hover:brightness-95 transition" title="Değiştirmek için tıkla">
+                            ${s.start}
+                        </td>
+                        <td onclick="cycleShift(${emp.id}, ${d})" class="${styleObj.color} cursor-pointer select-none py-3 px-1.5 text-xs sm:text-sm font-medium w-11 hover:brightness-95 transition" title="Değiştirmek için tıkla">
+                            ${s.end}
+                        </td>
+                    `;
+                }
+                html += `</tr>`;
+            });
+
+            html += `</tbody>`;
+            table.innerHTML = html;
+
+            // --- İSTATİSTİK TABLOSU ---
+            let statsHtml = `
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-500">
+                        <th class="text-left py-2 px-2">Günlük Özet</th>
+                        ${dayNames.map(dn => `<th class="py-2 px-2">${dn.slice(0,3)}</th>`).join('')}
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="border-b border-slate-100">
+                        <td class="text-left py-2 px-2 font-semibold text-blue-700">Sabahçı (10-19)</td>
+                        ${Array.from({length: 7}).map((_, d) => {
+                            const c = employees.filter(e => schedule[e.id]?.[d]?.start === "10").length;
+                            return `<td class="py-2 font-bold text-blue-700">${c}</td>`;
+                        }).join('')}
+                    </tr>
+                    <tr class="border-b border-slate-100">
+                        <td class="text-left py-2 px-2 font-semibold text-amber-700">Akşamcı (13-22)</td>
+                        ${Array.from({length: 7}).map((_, d) => {
+                            const c = employees.filter(e => schedule[e.id]?.[d]?.start === "13").length;
+                            return `<td class="py-2 font-bold text-amber-700">${c}</td>`;
+                        }).join('')}
+                    </tr>
+                    <tr>
+                        <td class="text-left py-2 px-2 font-semibold text-slate-500">İzinli (0-0)</td>
+                        ${Array.from({length: 7}).map((_, d) => {
+                            const c = employees.filter(e => schedule[e.id]?.[d]?.start === "0").length;
+                            return `<td class="py-2 font-bold text-slate-600">${c}</td>`;
+                        }).join('')}
+                    </tr>
+                </tbody>
+            `;
+            statsTable.innerHTML = statsHtml;
+        }
+
+        // --- HÜCREYE TIKLAYARAK VARDİYA DEĞİŞTİRME ---
+        function cycleShift(empId, dayIndex) {
+            const current = schedule[empId][dayIndex];
+            let currentIdx = shiftOptions.findIndex(opt => opt.start === current.start && opt.end === current.end);
+            let nextIdx = (currentIdx + 1) % shiftOptions.length;
+            schedule[empId][dayIndex] = { start: shiftOptions[nextIdx].start, end: shiftOptions[nextIdx].end };
+            renderTable();
+        }
+
+        // --- EXCEL'E KOPYALAMA (TSV FORMATINDA) ---
+        function copyForExcel() {
+            let tsv = "";
+            // Başlık Satırı
+            let header = ["HİLLTOWN"];
+            for (let i = 0; i < 7; i++) {
+                let d = new Date(currentStartDate);
+                d.setDate(d.getDate() + i);
+                header.push(`${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`);
+                header.push("");
+            }
+            tsv += header.join("\t") + "\n";
+
+            // Satırlar
+            employees.forEach(emp => {
+                let row = [emp.name];
+                for (let d = 0; d < 7; d++) {
+                    const s = schedule[emp.id]?.[d] || { start: "10", end: "19" };
+                    row.push(s.start);
+                    row.push(s.end);
+                }
+                tsv += row.join("\t") + "\n";
+            });
+
+            // Panoya Kopyalama (execCommand ile)
+            const textarea = document.createElement("textarea");
+            textarea.value = tsv;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand("copy");
+                showToast("Excel formatında kopyalandı! Tabloya yapıştırabilirsiniz.");
+            } catch (err) {
+                showToast("Kopyalama başarısız oldu.");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // --- TARİH İŞLEMLERİ ---
+        function updateDatesAndRender() {
+            const val = document.getElementById('startDate').value;
+            if (val) {
+                currentStartDate = new Date(val);
+                renderTable();
+            }
+        }
+
+        function changeWeek(days) {
+            currentStartDate.setDate(currentStartDate.getDate() + days);
+            document.getElementById('startDate').value = formatDateForInput(currentStartDate);
+            renderTable();
+        }
+
+        function formatDateForInput(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // --- PERSONEL MODAL İŞLEMLERİ ---
+        function openEmployeeModal() {
+            renderEmployeeList();
+            const modal = document.getElementById('employeeModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEmployeeModal() {
+            const modal = document.getElementById('employeeModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveAndCloseModal() {
+            localStorage.setItem('hilltown_employees', JSON.stringify(employees));
+            closeEmployeeModal();
+            generateAutoSchedule();
+        }
+
+        function renderEmployeeList() {
+            const container = document.getElementById('employeeListContainer');
+            container.innerHTML = employees.map((emp, index) => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                    <span class="font-semibold text-sm text-slate-800">${emp.name}</span>
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs text-slate-500">İzin:</label>
+                        <select onchange="updateEmployeeOffDay(${index}, this.value)" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                            ${dayNames.map((dn, dIdx) => `<option value="${dIdx}" ${emp.offDay == dIdx ? 'selected' : ''}>${dn}</option>`).join('')}
+                        </select>
+                        <button onclick="removeEmployee(${index})" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition" title="Sil">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function updateEmployeeOffDay(index, val) {
+            employees[index].offDay = parseInt(val);
+        }
+
+        function addEmployee() {
+            const input = document.getElementById('newEmpName');
+            const name = input.value.trim().toUpperCase();
+            if (!name) return;
+            const newId = employees.length > 0 ? Math.max(...employees.map(e => e.id)) + 1 : 1;
+            employees.push({ id: newId, name: name, offDay: 0 });
+            input.value = "";
+            renderEmployeeList();
+        }
+
+        function removeEmployee(index) {
+            employees.splice(index, 1);
+            renderEmployeeList();
+        }
+
+        // --- BİLDİRİM MESAJI ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- SAYFA İLK AÇILIŞ (BAŞLATMA) ---
+        window.onload = function() {
+            const saved = localStorage.getItem('hilltown_employees');
+            if (saved) {
+                try {
+                    employees = JSON.parse(saved);
+                } catch (e) {
+                    console.error("Kayıtlı personel okunamadı:", e);
+                }
+            }
+            document.getElementById('startDate').value = formatDateForInput(currentStartDate);
+            generateAutoSchedule();
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        };
     </script>
 </body>
 </html>
