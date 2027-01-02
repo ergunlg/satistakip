@@ -534,7 +534,11 @@
         function ensureYearStructure(year) {
             if (!salesData[year]) salesData[year] = {};
             for (let m = 0; m < 12; m++) {
-                if (!salesData[year][m]) salesData[year][m] = { target: 0, days: {} };
+                if (!salesData[year][m]) {
+                    salesData[year][m] = { target: 0, days: {} };
+                } else if (!salesData[year][m].days) {
+                    salesData[year][m].days = {};
+                }
             }
         }
 
@@ -709,6 +713,7 @@
         }
 
         function renderDailyView() {
+            ensureYearStructure(currentYear);
             const monthData = salesData[currentYear][selectedMonthIndex];
             const target = Number(monthData.target) || 0;
             const daysInfo = getMonthDaysInfo(currentYear, selectedMonthIndex);
@@ -834,6 +839,7 @@
         }
 
         function updateDailySale(dayNum, value) {
+            ensureYearStructure(currentYear);
             if (value === '' || value === null) delete salesData[currentYear][selectedMonthIndex].days[dayNum];
             else salesData[currentYear][selectedMonthIndex].days[dayNum] = Math.max(0, Number(value) || 0);
             saveStorage();
